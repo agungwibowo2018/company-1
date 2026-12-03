@@ -1,18 +1,48 @@
 import type { CSSProperties } from "react";
 import { Compass, Layers, ShieldCheck, Target, TrendingUp, Users } from "lucide-react";
 import { renderRich, useLang } from "../i18n";
+import { useVisionMissionByType } from "../hooks/useVisionMission";
 
 const delay = (ms: number) => ({ "--reveal-delay": `${ms}ms` } as CSSProperties);
 
-const MISSIONS = [
-  { n: "01", icon: Layers, tone: "emerald", title: "m1_title", desc: "m1_desc" },
-  { n: "02", icon: ShieldCheck, tone: "amber", title: "m2_title", desc: "m2_desc" },
-  { n: "03", icon: TrendingUp, tone: "amber", title: "m3_title", desc: "m3_desc" },
-  { n: "04", icon: Users, tone: "emerald", title: "m4_title", desc: "m4_desc" },
-] as const;
+const ICON_MAP: Record<string, typeof Compass> = {
+  Compass,
+  Layers,
+  ShieldCheck,
+  TrendingUp,
+  Users,
+};
 
 export default function Vision() {
-  const { t } = useLang();
+  const { lang } = useLang();
+  const { data: visionData, loading: visionLoading } = useVisionMissionByType("vision", lang);
+  const { data: missionData, loading: missionLoading } = useVisionMissionByType("mission", lang);
+  const loading = visionLoading || missionLoading;
+
+  if (loading) {
+    return (
+      <section
+        id="visi-misi"
+        className="py-20 lg:py-28 bg-charcoal-900 text-white relative overflow-hidden"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="animate-pulse space-y-4">
+            <div className="h-4 bg-slate-700 w-1/3 mx-auto rounded" />
+            <div className="h-8 bg-slate-700 w-1/2 mx-auto rounded" />
+            <div className="h-32 bg-slate-800 rounded-2xl" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="h-40 bg-slate-800 rounded-2xl" />
+              <div className="h-40 bg-slate-800 rounded-2xl" />
+              <div className="h-40 bg-slate-800 rounded-2xl" />
+              <div className="h-40 bg-slate-800 rounded-2xl" />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const vision = visionData[0];
 
   return (
     <section
@@ -29,36 +59,38 @@ export default function Vision() {
             data-reveal
             className="inline-block text-xs font-bold uppercase tracking-[0.2em] text-amber-400 bg-amber-500/10 border border-amber-500/30 px-4 py-1.5 rounded-full mb-4"
           >
-            {t("vm_eyebrow")}
+            {vision?.title || "Arah Strategis Perusahaan"}
           </span>
           <h2
             data-reveal
             style={delay(60)}
             className="font-display font-extrabold text-3xl sm:text-4xl text-white"
           >
-            {t("vm_title")}
+            Visi & Misi PT Sorong Energi Nusantara
           </h2>
         </div>
 
         {/* Vision banner */}
-        <div
-          data-reveal
-          style={delay(120)}
-          className="rounded-3xl bg-gradient-to-r from-navy-900 via-charcoal-800 to-emerald-950/80 p-8 sm:p-12 border border-amber-500/30 shadow-2xl mb-14 relative overflow-hidden"
-        >
-          <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-amber-500 via-amber-400 to-emerald-500" />
-          <div className="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
-            <div className="shrink-0">
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-amber-500 text-charcoal-950 font-display font-extrabold text-sm uppercase tracking-wider">
-                <Compass className="w-5 h-5" aria-hidden="true" />
-                <span>{t("vision_label")}</span>
+        {vision && (
+          <div
+            data-reveal
+            style={delay(120)}
+            className="rounded-3xl bg-gradient-to-r from-navy-900 via-charcoal-800 to-emerald-950/80 p-8 sm:p-12 border border-amber-500/30 shadow-2xl mb-14 relative overflow-hidden"
+          >
+            <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-amber-500 via-amber-400 to-emerald-500" />
+            <div className="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
+              <div className="shrink-0">
+                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-amber-500 text-charcoal-950 font-display font-extrabold text-sm uppercase tracking-wider">
+                  <Compass className="w-5 h-5" aria-hidden="true" />
+                  <span>{vision.title}</span>
+                </div>
               </div>
+              <blockquote className="font-display font-bold text-xl sm:text-2xl lg:text-[26px] text-white leading-snug">
+                {renderRich(vision.description, "vision")}
+              </blockquote>
             </div>
-            <blockquote className="font-display font-bold text-xl sm:text-2xl lg:text-[26px] text-white leading-snug">
-              {t("vision_text")}
-            </blockquote>
           </div>
-        </div>
+        )}
 
         {/* Missions */}
         <div>
@@ -66,16 +98,16 @@ export default function Vision() {
             <div className="w-10 h-10 rounded-xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
               <Target className="w-5 h-5" aria-hidden="true" />
             </div>
-            <h3 className="font-display font-bold text-2xl text-white">{t("mission_label")}</h3>
+            <h3 className="font-display font-bold text-2xl text-white">Misi Kami</h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {MISSIONS.map((m, i) => {
-              const Icon = m.icon;
+            {missionData.map((m, i) => {
+              const IconComponent = ICON_MAP[m.icon_name] || Layers;
               const amber = m.tone === "amber";
               return (
                 <div
-                  key={m.n}
+                  key={m.id}
                   data-reveal
                   style={delay(i * 90)}
                   className={`rounded-2xl bg-charcoal-800/80 border border-slate-700/80 p-7 flex items-start gap-5 transition-all ${
@@ -89,18 +121,18 @@ export default function Vision() {
                         : "bg-emerald-600/20 border-emerald-500/30"
                     }`}
                   >
-                    {m.n}
+                    {String(m.order_num).padStart(2, "0")}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 mb-2">
-                      <Icon
+                      <IconComponent
                         className={`w-4 h-4 shrink-0 ${amber ? "text-emerald-400" : "text-amber-400"}`}
                         aria-hidden="true"
                       />
-                      <h4 className="font-display font-bold text-lg text-white">{t(m.title)}</h4>
+                      <h4 className="font-display font-bold text-lg text-white">{m.title}</h4>
                     </div>
                     <p className="text-slate-300 text-sm leading-relaxed">
-                      {renderRich(t(m.desc), `m${m.n}`)}
+                      {renderRich(m.description, `m${m.order_num}`)}
                     </p>
                   </div>
                 </div>
